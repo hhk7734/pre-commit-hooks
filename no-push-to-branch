@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -eq 0 ]; then
+    set -- --branch main
+fi
+
+while [ "$#" -gt 0 ]; do
+    if [ "$1" != "--branch" ] || ! git check-ref-format --branch "${2:-}" >/dev/null 2>&1; then
+        echo "Usage: no-push-to-branch [--branch NAME]..." >&2
+        exit 2
+    fi
+
+    if [ "${PRE_COMMIT_REMOTE_BRANCH:-}" = "refs/heads/$2" ]; then
+        echo "Direct push to '$2' blocked. Open a pull request instead." >&2
+        exit 1
+    fi
+    shift 2
+done
