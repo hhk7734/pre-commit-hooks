@@ -1,17 +1,18 @@
 #!/bin/sh
-# Run from the repository root with pre-commit on PATH.
+# Run from the repository root with prek or pre-commit on PATH.
 set -eu
+runner=${1:-prek}
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export PRE_COMMIT_HOME="$tmp/cache" GIT_CONFIG_GLOBAL=/dev/null
+export PREK_HOME="$tmp/prek" PRE_COMMIT_HOME="$tmp/cache" GIT_CONFIG_GLOBAL=/dev/null
 export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 
 # Test the working tree as a hook repository without publishing it.
 git init -q -b main "$tmp/hooks"
-cp .pre-commit-hooks.yaml no-push-to-branch "$tmp/hooks/"
-git -C "$tmp/hooks" add .pre-commit-hooks.yaml no-push-to-branch
+cp -R .pre-commit-hooks.yaml src "$tmp/hooks/"
+git -C "$tmp/hooks" add .pre-commit-hooks.yaml src/no-push-to-branch
 git -C "$tmp/hooks" commit -qm hooks
 git init -q --bare "$tmp/origin.git"
 git init -q -b main "$tmp/client"
@@ -28,7 +29,7 @@ EOF
 git add .pre-commit-config.yaml
 git commit -qm initial
 git push -q origin main
-pre-commit install --hook-type pre-push
+"$runner" install --hook-type pre-push
 
 expect_blocked() {
     if git push origin "$1" >"$tmp/output" 2>&1; then
